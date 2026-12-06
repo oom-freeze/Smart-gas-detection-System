@@ -1,6 +1,6 @@
 #include "gas_monitor.h"
 
-SensorData data = {0, 0.0, 0.0, false, LEVEL_SAFE};
+SensorData data = {0, 0.0, 0.0, false, LEVEL_SAFE, ENV_OK};
 unsigned long lastSerialPrint = 0;
 GasLevel previousLevel = LEVEL_SAFE;
 
@@ -20,6 +20,7 @@ void setup() {
 void loop() {
   data.gasValue = readGasSensor();
   readDHT(&data);
+  data.envStatus = checkEnvironment(&data);
   data.level = classifyGasLevel(data.gasValue);
 
   updateLeds(data.level);

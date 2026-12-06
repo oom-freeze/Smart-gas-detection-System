@@ -20,18 +20,35 @@
 #define BLINK_INTERVAL_MS  150
 #define GAS_SAMPLES        5
 
+// ---------- Environmental validation limits (check against MQ-5 datasheet) ----------
+#define ENV_TEMP_MIN  0.0
+#define ENV_TEMP_MAX  50.0
+#define ENV_HUM_MIN   20.0
+#define ENV_HUM_MAX   90.0
+
 typedef enum {
   LEVEL_SAFE = 0,
   LEVEL_WARNING,
   LEVEL_DANGER
 } GasLevel;
 
+typedef enum {
+  ENV_OK = 0,
+  ENV_TEMP_LOW,
+  ENV_TEMP_HIGH,
+  ENV_HUM_LOW,
+  ENV_HUM_HIGH,
+  ENV_MULTIPLE,
+  ENV_UNKNOWN
+} EnvStatus;
+
 typedef struct {
-  int      gasValue;
-  float    temperature;
-  float    humidity;
-  bool     dhtOk;
-  GasLevel level;
+  int       gasValue;
+  float     temperature;
+  float     humidity;
+  bool      dhtOk;
+  GasLevel  level;
+  EnvStatus envStatus;
 } SensorData;
 
 // ---------- Function declarations ----------
@@ -42,6 +59,8 @@ int         readGasSensor(void);
 void        readDHT(SensorData *d);
 GasLevel    classifyGasLevel(int gasValue);
 const char *levelToText(GasLevel level);
+EnvStatus   checkEnvironment(const SensorData *d);
+const char *envToText(EnvStatus status);
 void        updateLeds(GasLevel level);
 void        updateBuzzer(GasLevel level);
 void        updateDisplay(const SensorData *d);

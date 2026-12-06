@@ -131,6 +131,40 @@ const char *levelToText(GasLevel level) {
   return "SAFE";
 }
 
+// Checks whether temperature/humidity are inside the range where MQ-5
+// readings are considered reliable. This only produces a warning and
+// never affects gas alerts.
+EnvStatus checkEnvironment(const SensorData *d) {
+  if (!d->dhtOk) {
+    return ENV_UNKNOWN;
+  }
+
+  bool tempLow  = d->temperature < ENV_TEMP_MIN;
+  bool tempHigh = d->temperature > ENV_TEMP_MAX;
+  bool humLow   = d->humidity < ENV_HUM_MIN;
+  bool humHigh  = d->humidity > ENV_HUM_MAX;
+
+  int problems = tempLow + tempHigh + humLow + humHigh;
+  if (problems > 1)  return ENV_MULTIPLE;
+  if (tempLow)       return ENV_TEMP_LOW;
+  if (tempHigh)      return ENV_TEMP_HIGH;
+  if (humLow)        return ENV_HUM_LOW;
+  if (humHigh)       return ENV_HUM_HIGH;
+  return ENV_OK;
+}
+
+const char *envToText(EnvStatus status) {
+  switch (status) {
+    case ENV_TEMP_LOW:  return "ENV: LOW TEMP";
+    case ENV_TEMP_HIGH: return "ENV: HIGH TEMP";
+    case ENV_HUM_LOW:   return "ENV: LOW HUMIDITY";
+    case ENV_HUM_HIGH:  return "ENV: HIGH HUMIDITY";
+    case ENV_MULTIPLE:  return "ENV: TEMP+HUMIDITY";
+    case ENV_UNKNOWN:   return "ENV: NO DHT DATA";
+    default:            return "ENV: OK";
+  }
+}
+
 // SAFE: green on | WARNING: red steady | DANGER: red fast blink
 void updateLeds(GasLevel level) {
   static unsigned long lastToggle = 0;
@@ -196,8 +230,11 @@ void updateDisplay(const SensorData *d) {
   display.print("Gas: ");
   display.print(d->gasValue);
 
+  display.setCursor(0, 28);
+  display.print(envToText(d->envStatus));
+
   display.setTextSize(2);
-  display.setCursor(0, 40);
+  display.setCursor(0, 44);
   display.print(levelToText(d->level));
 
   display.display();
@@ -222,5 +259,11 @@ void printSerialStatus(const SensorData *d) {
     Serial.println("*** ALERT: GAS LEAK DETECTED! Ventilate the area! ***");
   } else if (d->level == LEVEL_WARNING) {
     Serial.println("Warning: gas level rising.");
+  }
+
+  if (d->envStatus != ENV_OK) {
+    Serial.print("Environmental warning: ");
+    Serial.print(envToText(d->envStatus));
+    Serial.println(" - gas readings may be less reliable. Gas alerts remain active.");
   }
 }
