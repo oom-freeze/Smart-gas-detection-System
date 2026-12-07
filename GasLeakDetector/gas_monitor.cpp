@@ -5,7 +5,7 @@
 #include <DHT.h>
 
 #define SCREEN_WIDTH   128
-#define SCREEN_HEIGHT  64     // change to 32 if your OLED is 128x32
+#define SCREEN_HEIGHT  64     
 #define DHT_TYPE       DHT11
 
 static Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
